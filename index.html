@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+  <title>Bridge Smash</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #fff7e7 0, #f6ebd3 40%, #f3e0c4 100%);
+      overflow: hidden;
+      height: 100vh;
+      touch-action: none;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    #title {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.4rem;
+      color: #714b1e;
+      font-weight: 600;
+      text-shadow: 0 2px 3px rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #footer {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.9rem;
+      color: #6d4b1f;
+      opacity: 0.8;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .bridge {
+      position: absolute;
+      width: 45vw;
+      max-width: 260px;
+      user-select: none;
+      pointer-events: auto;
+    }
+
+    .bridge img {
+      width: 100%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.15));
+      transform-origin: center;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .bridge img.crushed {
+      transform: scale(0) rotate(-18deg);
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="title">Thank you for joining us!</div>
+
+  <div id="game"></div>
+
+  <div id="footer">ACM Student Chapter · AUK</div>
+
+  <audio id="crackSound" src="wood-break.mp3" preload="auto"></audio>
+
+  <script>
+    const game = document.getElementById("game");
+    const crackSound = document.getElementById("crackSound");
+
+    const NUM_BRIDGES = 6;
+    const bridges = [];
+
+    function createBridge() {
+      const wrapper = document.createElement("div");
+      wrapper.className = "bridge";
+
+      const img = document.createElement("img");
+      img.src = "bridge.png";
+      img.alt = "Wooden Bridge";
+
+      wrapper.appendChild(img);
+      game.appendChild(wrapper);
+
+      const bridge = {
+        wrapper,
+        img,
+        x: Math.random() * (window.innerWidth - 200),
+        y: Math.random() * (window.innerHeight - 80),
+        vx: (Math.random() * 0.15 + 0.1) * (Math.random() < 0.5 ? -1 : 1), // slower
+        vy: (Math.random() * 0.15 + 0.1) * (Math.random() < 0.5 ? -1 : 1), // slower
+        crushing: false
+      };
+
+      wrapper.style.left = bridge.x + "px";
+      wrapper.style.top = bridge.y + "px";
+
+      wrapper.addEventListener("pointerdown", () => crushBridge(bridge));
+
+      bridges.push(bridge);
+    }
+
+    function crushBridge(bridge) {
+      if (bridge.crushing) return;
+      bridge.crushing = true;
+
+      try {
+        crackSound.currentTime = 0;
+        crackSound.play();
+      } catch {}
+
+      bridge.img.classList.add("crushed");
+
+      setTimeout(() => {
+        bridge.img.classList.remove("crushed");
+        bridge.crushing = false;
+
+        bridge.x = Math.random() * (window.innerWidth - 200);
+        bridge.y = Math.random() * (window.innerHeight - 80);
+        bridge.vx = (Math.random() * 0.15 + 0.1) * (Math.random() < 0.5 ? -1 : 1);
+        bridge.vy = (Math.random() * 0.15 + 0.1) * (Math.random() < 0.5 ? -1 : 1);
+
+        bridge.wrapper.style.left = bridge.x + "px";
+        bridge.wrapper.style.top = bridge.y + "px";
+      }, 280);
+    }
+
+    function animate() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      bridges.forEach((b) => {
+        if (b.crushing) return;
+
+        b.x += b.vx * 16;
+        b.y += b.vy * 16;
+
+        const bw = b.wrapper.offsetWidth;
+        const bh = b.wrapper.offsetHeight;
+
+        if (b.x <= 0 || b.x + bw >= w) {
+          b.vx *= -1;
+          b.x = Math.max(0, Math.min(b.x, w - bw));
+        }
+        if (b.y <= 0 || b.y + bh >= h) {
+          b.vy *= -1;
+          b.y = Math.max(0, Math.min(b.y, h - bh));
+        }
+
+        b.wrapper.style.left = b.x + "px";
+        b.wrapper.style.top = b.y + "px";
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    for (let i = 0; i < NUM_BRIDGES; i++) {
+      createBridge();
+    }
+
+    animate();
+  </script>
+
+</body>
+</html>
